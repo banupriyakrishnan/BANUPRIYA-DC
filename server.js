@@ -4,9 +4,23 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const tls = require('tls');
+
+// Trust the same security certificates as this computer does. Antivirus
+// programs that scan web traffic need this.
+if (tls.setDefaultCACertificates) {
+  tls.setDefaultCACertificates([
+    ...tls.getCACertificates('default'),
+    ...tls.getCACertificates('system'),
+  ]);
+}
 
 const PORT = process.env.PORT || 4000;
 const MESSAGES_FILE = path.join(__dirname, 'messages.txt');
+const MY_EMAIL = 'bbabieunab@gmail.com'; // form messages are emailed here
+// FormSubmit links its activation to this address. If you change it,
+// FormSubmit may email you a new activation link to click.
+const FORM_ADDRESS = 'http://localhost:4000';
 const MAX_FORM_BYTES = 20 * 1024; // refuse anything larger than 20 KB
 
 // The only files visitors can open. Everything else, including
@@ -50,6 +64,35 @@ function sendPage(res, [fileName, contentType]) {
     res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-cache' });
     res.end(content);
   });
+}
+
+// Email a form message to me, using the free service formsubmit.co.
+// The visitor does not wait for this, and the message is already saved in
+// messages.txt if it fails.
+async function emailMessage(name, contact, message) {
+  const fields = new URLSearchParams({
+    _subject: `Website message from ${name}`,
+    _template: 'box',
+    Name: name,
+    Contact: contact,
+    Message: message,
+  });
+  // If they gave an email address, the Reply button in Gmail answers them.
+  if (/^[^s@,;<>]+@[^s@,;<>]+.[^s@,;<>]+$/.test(contact)) fields.set('_replyto', contact);
+
+  try {
+    const response = await fetch(`https://formsubmit.co/ajax/${MY_EMAIL}`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', Origin: FORM_ADDRESS, Referer: `${FORM_ADDRESS}/` },
+      body: fields,
+      signal: AbortSignal.timeout(30000),
+    });
+    const reply = await response.text();
+    if (!reply.includes('"success":"true"')) throw new Error(reply.slice(0, 300));
+    console.log(`Message passed to FormSubmit for ${MY_EMAIL}`);
+  } catch (error) {
+    console.error('Email not sent, see messages.txt.', error.message, error.cause?.code || '');
+  }
 }
 
 // Read the contact form, check it, and add it to messages.txt.
@@ -101,6 +144,7 @@ function receiveMessage(req, res) {
         return sendText(res, 500, 'Your message could not be saved. Please call or email instead.');
       }
       sendText(res, 200, 'Message sent. Thank you, I will get back to you soon.');
+      emailMessage(name, contact, message);
     });
   });
 }

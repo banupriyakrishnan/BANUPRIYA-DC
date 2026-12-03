@@ -11,6 +11,11 @@ READ YOUR MESSAGES
 Messages from the contact form are saved in messages.txt in this folder.
 The file appears after the first message. Visitors cannot open it.
 
+GET MESSAGES BY EMAIL
+Each message is also emailed to bbabieunab@gmail.com by the free service
+https://formsubmit.co. If it sends you an "Activate Form" email, click the
+link in it once. Check the Spam folder too.
+
 OPEN IT ON YOUR PHONE
 "localhost" only works on this computer. To try the card on a phone that is
 on the same Wi-Fi:
