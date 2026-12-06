@@ -27,6 +27,7 @@ document.getElementById('share').addEventListener('click', async () => {
 });
 
 /* ---------- Contact form ---------- */
+const MY_EMAIL = 'bbabieunab@gmail.com'; // form messages are emailed here
 const form = document.getElementById('contact-form');
 const formStatus = document.getElementById('form-status');
 
@@ -41,15 +42,42 @@ form.addEventListener('submit', async (event) => {
   submit.disabled = true;
   showFormStatus('Sending…', '');
 
+  // Name and contact are kept to a single line each.
+  const oneLine = (field) => form.elements[field].value.replace(/\s+/g, ' ').trim();
+  const name = oneLine('name');
+  const contact = oneLine('contact');
+  const message = form.elements.message.value.trim();
+
+  if (!name || !contact || !message) {
+    showFormStatus('Please fill in your name, your email or phone, and a message.', 'bad');
+    submit.disabled = false;
+    return;
+  }
+
+  // The free service formsubmit.co emails each message to me.
+  const fields = new URLSearchParams({
+    _subject: `Website message from ${name}`,
+    _template: 'box',
+    Name: name,
+    Contact: contact,
+    Message: message,
+  });
+  // If they gave an email address, the Reply button in Gmail answers them.
+  if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(contact)) fields.set('_replyto', contact);
+
   try {
-    const response = await fetch('/contact', {
+    const response = await fetch(`https://formsubmit.co/ajax/${MY_EMAIL}`, {
       method: 'POST',
-      body: new URLSearchParams(new FormData(form)),
+      headers: { Accept: 'application/json' },
+      body: fields,
     });
-    showFormStatus(await response.text(), response.ok ? 'good' : 'bad');
-    if (response.ok) form.reset();
+    const reply = await response.json();
+    if (String(reply.success) !== 'true') throw new Error(reply.message);
+    showFormStatus('Message sent. Thank you, I will get back to you soon.', 'good');
+    form.reset();
   } catch (error) {
-    showFormStatus('Your message was not sent. Check your connection and try again.', 'bad');
+    console.error(error);
+    showFormStatus('Your message was not sent. Please try again, or call or email instead.', 'bad');
   }
   submit.disabled = false;
 });
