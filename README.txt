@@ -1,7 +1,7 @@
 BANUPRIYA - DIGITAL BUSINESS CARD
 
 YOUR LIVE CARD
-https://banupriyakrishnan.github.io/bobby-dc/
+https://banupriyakrishnan.github.io/BANUPRIYA-DC/
 It is hosted free by GitHub Pages. After you push changes to GitHub, the
 live card updates within a few minutes.
 
