@@ -78,7 +78,7 @@ async function emailMessage(name, contact, message) {
     Message: message,
   });
   // If they gave an email address, the Reply button in Gmail answers them.
-  if (/^[^s@,;<>]+@[^s@,;<>]+.[^s@,;<>]+$/.test(contact)) fields.set('_replyto', contact);
+  if (/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(contact)) fields.set('_replyto', contact);
 
   try {
     const response = await fetch(`https://formsubmit.co/ajax/${MY_EMAIL}`, {
